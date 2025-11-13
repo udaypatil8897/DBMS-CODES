@@ -1,0 +1,231 @@
+Using MySQL and JAVA connectivity (Two Tier) perform the following queries i. Create a table of employee details , Employee(SSN, Ename,state, salary) ii. Insert Records into Employee table iii. Retrieve the details based on Social Security Number(SSN). iv. Update the employee state from 'MH' to 'TN' v. Delete all the employees from „Gujrat‟
+
+In MySQL terminal , then run:
+CREATE DATABASE companydb;
+USE companydb;
+
+CREATE TABLE Employee (
+    SSN INT PRIMARY KEY,
+    Ename VARCHAR(50),
+    State VARCHAR(30),
+    Salary DOUBLE
+);
+Download the Connector JAR:
+https://dev.mysql.com/get/Downloads/Connector-J/mysql-connector-j-9.0.0.tar.gz
+
+javac -cp .:mysql-connector-j-9.0.0.jar EmployeeDB.java
+java -cp .:mysql-connector-j-9.0.0.jar EmployeeDB
+
+import java.sql.*;
+import java.util.Scanner;
+
+public class EmployeeDB {
+    public static void main(String[] args) {
+        String url = "jdbc:mysql://localhost:3306/companydb";
+        String user = "root"; // replace with your MySQL username
+        String password = "yourpassword"; // replace with your MySQL password
+
+        try (Connection con = DriverManager.getConnection(url, user, password);
+             Scanner sc = new Scanner(System.in)) {
+
+            System.out.println("✅ Connected to MySQL Database!");
+
+            while (true) {
+                System.out.println("\n--- Employee Menu ---");
+                System.out.println("1. Insert Employee");
+                System.out.println("2. Retrieve by SSN");
+                System.out.println("3. Update state (MH → TN)");
+                System.out.println("4. Delete employees from Gujrat");
+                System.out.println("5. Exit");
+                System.out.print("Enter choice: ");
+                int choice = sc.nextInt();
+
+                switch (choice) {
+                    case 1:
+                        System.out.print("Enter SSN: ");
+                        int ssn = sc.nextInt();
+                        sc.nextLine(); // consume newline
+                        System.out.print("Enter Name: ");
+                        String name = sc.nextLine();
+                        System.out.print("Enter State: ");
+                        String state = sc.nextLine();
+                        System.out.print("Enter Salary: ");
+                        double salary = sc.nextDouble();
+
+                        String insertQuery = "INSERT INTO Employee VALUES (?, ?, ?, ?)";
+                        PreparedStatement psInsert = con.prepareStatement(insertQuery);
+                        psInsert.setInt(1, ssn);
+                        psInsert.setString(2, name);
+                        psInsert.setString(3, state);
+                        psInsert.setDouble(4, salary);
+                        psInsert.executeUpdate();
+                        System.out.println("✅ Record inserted successfully!");
+                        break;
+
+                    case 2:
+                        System.out.print("Enter SSN to retrieve: ");
+                        int searchSSN = sc.nextInt();
+                        String selectQuery = "SELECT * FROM Employee WHERE SSN = ?";
+                        PreparedStatement psSelect = con.prepareStatement(selectQuery);
+                        psSelect.setInt(1, searchSSN);
+                        ResultSet rs = psSelect.executeQuery();
+                        if (rs.next()) {
+                            System.out.println("SSN: " + rs.getInt("SSN"));
+                            System.out.println("Name: " + rs.getString("Ename"));
+                            System.out.println("State: " + rs.getString("State"));
+                            System.out.println("Salary: " + rs.getDouble("Salary"));
+                        } else {
+                            System.out.println("❌ Employee not found!");
+                        }
+                        break;
+
+                    case 3:
+                        String updateQuery = "UPDATE Employee SET State='TN' WHERE State='MH'";
+                        PreparedStatement psUpdate = con.prepareStatement(updateQuery);
+                        int rowsUpdated = psUpdate.executeUpdate();
+                        System.out.println("✅ " + rowsUpdated + " records updated!");
+                        break;
+
+                    case 4:
+                        String deleteQuery = "DELETE FROM Employee WHERE State='Gujrat'";
+                        PreparedStatement psDelete = con.prepareStatement(deleteQuery);
+                        int rowsDeleted = psDelete.executeUpdate();
+                        System.out.println("✅ " + rowsDeleted + " employees deleted from Gujrat!");
+                        break;
+
+                    case 5:
+                        System.out.println("👋 Exiting...");
+                        return;
+
+                    default:
+                        System.out.println("❌ Invalid choice!");
+                }
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Database error: " + e.getMessage());
+        }
+    }
+}
+CREATE DATABASE companydb;
+USE companydb;
+
+CREATE TABLE Employee (
+    SSN INT PRIMARY KEY,
+    Ename VARCHAR(50),
+    State VARCHAR(30),
+    Salary DOUBLE
+);
+EXIT;
+
+sudo apt install python3-pip -y
+pip install mysql-connector-python
+import mysql.connector
+
+def connect_to_database():
+    try:
+        conn = mysql.connector.connect(
+            host="localhost",
+            user="root",         # same username you used to login
+            password="yourpassword",  # same MySQL password
+            database="companydb"
+        )
+        print("✅ Connected to MySQL Database!")
+        return conn
+    except mysql.connector.Error as err:
+        print("❌ Database connection error:", err)
+        return None
+
+
+def create_table(conn):
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS Employee (
+            SSN INT PRIMARY KEY,
+            Ename VARCHAR(50),
+            State VARCHAR(30),
+            Salary DOUBLE
+        )
+    """)
+    conn.commit()
+    print("✅ Table 'Employee' ready!")
+
+
+def insert_employee(conn):
+    ssn = int(input("Enter SSN: "))
+    name = input("Enter Name: ")
+    state = input("Enter State: ")
+    salary = float(input("Enter Salary: "))
+
+    cursor = conn.cursor()
+    cursor.execute("INSERT INTO Employee (SSN, Ename, State, Salary) VALUES (%s, %s, %s, %s)",
+                   (ssn, name, state, salary))
+    conn.commit()
+    print("✅ Employee record inserted successfully!")
+
+
+def retrieve_employee(conn):
+    ssn = int(input("Enter SSN to search: "))
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM Employee WHERE SSN = %s", (ssn,))
+    record = cursor.fetchone()
+    if record:
+        print("\nEmployee Details:")
+        print("SSN:", record[0])
+        print("Name:", record[1])
+        print("State:", record[2])
+        print("Salary:", record[3])
+    else:
+        print("❌ Employee not found!")
+
+
+def update_state(conn):
+    cursor = conn.cursor()
+    cursor.execute("UPDATE Employee SET State='TN' WHERE State='MH'")
+    conn.commit()
+    print(f"✅ {cursor.rowcount} record(s) updated (MH → TN).")
+
+
+def delete_from_gujrat(conn):
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM Employee WHERE State='Gujrat'")
+    conn.commit()
+    print(f"✅ {cursor.rowcount} record(s) deleted (State = Gujrat).")
+
+
+def main():
+    conn = connect_to_database()
+    if not conn:
+        return
+
+    create_table(conn)
+
+    while True:
+        print("\n--- Employee Menu ---")
+        print("1. Insert Employee")
+        print("2. Retrieve Employee by SSN")
+        print("3. Update State (MH → TN)")
+        print("4. Delete Employees from Gujrat")
+        print("5. Exit")
+
+        choice = input("Enter your choice: ")
+
+        if choice == '1':
+            insert_employee(conn)
+        elif choice == '2':
+            retrieve_employee(conn)
+        elif choice == '3':
+            update_state(conn)
+        elif choice == '4':
+            delete_from_gujrat(conn)
+        elif choice == '5':
+            print("👋 Exiting program...")
+            break
+        else:
+            print("❌ Invalid choice. Try again!")
+
+    conn.close()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,35 @@
+CREATE TABLE Library(
+  Book_id NUMBER PRIMARY KEY,
+  Book_name VARCHAR2(50),
+  Author VARCHAR2(30),
+  Status CHAR(1)
+);
+
+CREATE TABLE Library_Audit(
+  Book_id NUMBER,
+  Action VARCHAR2(20),
+  Action_Date DATE
+);
+
+CREATE OR REPLACE TRIGGER trg_library_audit
+AFTER INSERT OR UPDATE OR DELETE
+ON Library
+FOR EACH ROW
+BEGIN
+  IF INSERTING THEN
+    INSERT INTO Library_Audit VALUES(:NEW.Book_id, 'INSERTED', SYSDATE);
+  ELSIF UPDATING THEN
+    INSERT INTO Library_Audit VALUES(:NEW.Book_id, 'UPDATED', SYSDATE);
+  ELSIF DELETING THEN
+    INSERT INTO Library_Audit VALUES(:OLD.Book_id, 'DELETED', SYSDATE);
+  END IF;
+END;
+/
+
+INSERT INTO Library VALUES (101, 'DBMS', 'Raghu Ram', 'A');
+UPDATE Library SET Status = 'I' WHERE Book_id = 101;
+DELETE FROM Library WHERE Book_id = 101;
+COMMIT;
+
+SELECT * FROM Library_Audit;
+

@@ -1,0 +1,62 @@
+CREATE TABLE Stud_Marks(
+    rollno NUMBER PRIMARY KEY,
+    name VARCHAR2(30),
+    total_marks NUMBER
+);
+
+CREATE TABLE Result(
+    Roll NUMBER,
+    Name VARCHAR2(30),
+    Class VARCHAR2(30)
+);
+
+INSERT INTO Stud_Marks VALUES(101, 'Riya', 1200);
+INSERT INTO Stud_Marks VALUES(102, 'Amit', 950);
+INSERT INTO Stud_Marks VALUES(103, 'Sana', 880);
+INSERT INTO Stud_Marks VALUES(104, 'Rahul', 800);
+
+CREATE OR REPLACE PROCEDURE proc_Grade(p_roll IN NUMBER)
+AS
+    v_name Stud_Marks.name%TYPE;
+    v_marks Stud_Marks.total_marks%TYPE;
+    v_class VARCHAR2(30);
+BEGIN
+    -- Fetching student details
+    SELECT name, total_marks INTO v_name, v_marks
+    FROM Stud_Marks
+    WHERE rollno = p_roll;
+
+    -- Grade calculation
+    IF v_marks BETWEEN 990 AND 1500 THEN
+        v_class := 'Distinction';
+
+    ELSIF v_marks BETWEEN 900 AND 989 THEN
+        v_class := 'First Class';
+
+    ELSIF v_marks BETWEEN 825 AND 899 THEN
+        v_class := 'Higher Second Class';
+
+    ELSE
+        v_class := 'No Category';
+    END IF;
+
+    -- Insert result into Result table
+    INSERT INTO Result(Roll, Name, Class)
+    VALUES(p_roll, v_name, v_class);
+
+    DBMS_OUTPUT.PUT_LINE('Result Inserted Successfully!');
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Invalid Roll Number!');
+END proc_Grade;
+/
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_roll NUMBER;
+BEGIN
+    v_roll := &Enter_Roll_Number;
+    proc_Grade(v_roll);
+END;
+/

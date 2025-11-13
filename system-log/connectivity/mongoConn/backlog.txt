@@ -1,0 +1,168 @@
+Use Java and MongoDB connectivity and perform the following operations 
+Student(Roll_no, S_name, Semester,Year, No_of_backlogs) 
+i.	Create a database and student collection 
+ii.	Insert the documents in to the student collection 
+iii.	Delete the students who have got backlogs>4. 
+iv.	Retrieve the documents based on student “Roll_no”
+sudo systemctl status mongod
+sudo systemctl start mongod
+mkdir ~/MongoDB_Java
+cd ~/MongoDB_Java
+mkdir MongoDB
+nano MongoDB/StudentMongo.java
+
+package MongoDB;
+import com.mongodb.*;
+import java.util.*;
+
+public class StudentMongo {
+    public static void main(String[] args) {
+        try {
+            MongoClient mongo = new MongoClient("localhost", 27017);
+            System.out.println("✅ Connected to MongoDB successfully");
+
+            DB db = mongo.getDB("CollegeDB");
+            DBCollection student = db.getCollection("Student");
+            System.out.println("✅ Database 'CollegeDB' and Collection 'Student' ready!");
+
+            Scanner sc = new Scanner(System.in);
+
+            System.out.print("Enter number of students to insert: ");
+            int n = sc.nextInt();
+            for (int i = 0; i < n; i++) {
+                BasicDBObject s = new BasicDBObject();
+                System.out.println("\nEnter details for student " + (i + 1));
+                System.out.print("Roll_no: ");
+                int roll = sc.nextInt();
+                System.out.print("S_name: ");
+                String name = sc.next();
+                System.out.print("Semester: ");
+                int sem = sc.nextInt();
+                System.out.print("Year: ");
+                int year = sc.nextInt();
+                System.out.print("No_of_backlogs: ");
+                int back = sc.nextInt();
+
+                s.put("Roll_no", roll);
+                s.put("S_name", name);
+                s.put("Semester", sem);
+                s.put("Year", year);
+                s.put("No_of_backlogs", back);
+
+                student.insert(s);
+            }
+            System.out.println("\n✅ Students inserted successfully!");
+            displayAll(student);
+
+            BasicDBObject query = new BasicDBObject("No_of_backlogs", new BasicDBObject("$gt", 4));
+            student.remove(query);
+            System.out.println("\n🗑️ Deleted students having more than 4 backlogs.");
+            displayAll(student);
+
+            System.out.print("\nEnter Roll_no to retrieve: ");
+            int rollSearch = sc.nextInt();
+            BasicDBObject searchQuery = new BasicDBObject("Roll_no", rollSearch);
+            DBCursor cursor = student.find(searchQuery);
+            if (cursor.hasNext()) {
+                System.out.println("\n🎯 Student Record Found:");
+                while (cursor.hasNext()) {
+                    System.out.println(cursor.next());
+                }
+            } else {
+                System.out.println("❌ No student found with Roll_no: " + rollSearch);
+            }
+            sc.close();
+            mongo.close();
+            System.out.println("\n✅ Connection closed successfully.");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static void displayAll(DBCollection table) {
+        DBCursor cursor = table.find();
+        System.out.println("\n📋 Current Student Collection:");
+        while (cursor.hasNext()) {
+            System.out.println(cursor.next());
+        }
+    }
+}
+
+Download MongoDB Java Driver
+wget https://repo1.maven.org/maven2/org/mongodb/mongo-java-driver/3.12.10/mongo-java-driver-3.12.10.jar
+Compile the Java Program
+javac -cp .:mongo-java-driver-3.12.10.jar MongoDB/StudentMongo.java
+Run the Program
+java -cp .:mongo-java-driver-3.12.10.jar MongoDB.StudentMongo
+for python
+
+
+python3 –version
+Install the MongoDB Python Driver
+pip install pymongo
+mkdir ~/mongodb_python
+cd ~/mongodb_python
+nano student_mongo.py
+
+import pymongo
+# Step 1: Connect to MongoDB
+client = pymongo.MongoClient("mongodb://127.0.0.1:27017/")
+print("✅ Connected to MongoDB successfully!")
+
+# Step 2: Create database and collection
+db = client["CollegeDB"]
+student_col = db["Student"]
+print("✅ Database 'CollegeDB' and Collection 'Student' created/connected successfully!")
+
+# Step 3: Insert student documents
+n = int(input("Enter number of students to insert: "))
+for i in range(n):
+    print(f"\nEnter details for student {i+1}:")
+    roll_no = int(input("Enter Roll No: "))
+    s_name = input("Enter Student Name: ")
+    semester = int(input("Enter Semester: "))
+    year = int(input("Enter Year: "))
+    backlogs = int(input("Enter No. of Backlogs: "))
+
+    student = {
+        "Roll_no": roll_no,
+        "S_name": s_name,
+        "Semester": semester,
+        "Year": year,
+        "No_of_backlogs": backlogs
+    }
+
+    student_col.insert_one(student)
+
+print("\n✅ Students inserted successfully!")
+
+# Step 4: Display all students
+print("\n📋 Current Student Collection:")
+for doc in student_col.find():
+    print(doc)
+
+# Step 5: Delete students with more than 4 backlogs
+delete_result = student_col.delete_many({"No_of_backlogs": {"$gt": 4}})
+print(f"\n🗑️ Deleted {delete_result.deleted_count} students having more than 4 backlogs.")
+
+# Step 6: Display remaining records
+print("\n📋 Student Collection after deletion:")
+for doc in student_col.find():
+    print(doc)
+
+# Step 7: Retrieve student by Roll_no
+roll_search = int(input("\nEnter Roll No to retrieve: "))
+record = student_col.find({"Roll_no": roll_search})
+
+print("\n🎯 Student Record:")
+found = False
+for doc in record:
+    print(doc)
+    found = True
+
+if not found:
+    print("❌ No student found with this Roll No.")
+
+print("\n✅ Program executed successfully!")
+
+python3 student_mongo.py

@@ -1,0 +1,134 @@
+Use Java and MongoDB connectivity and Write a MapReduce program for categorising books as “Big book” and “Small book” based on number of pages. 
+Books { 	
+Name:”Understanding mongoDB”, 
+Pages: 200 
+}
+
+sudo systemctl start mongod
+Folder structure:
+mongodb_java/
+│
+├── mongo-java-driver-3.12.10.jar
+└── MongoDB/
+    └── BookMapReduce.java
+wget https://repo1.maven.org/maven2/org/mongodb/mongo-java-driver/3.12.10/mongo-java-driver-3.12.10.jar
+
+package MongoDB;
+
+import com.mongodb.*;
+import org.bson.BSONObject;
+import java.util.*;
+
+public class BookMapReduce {
+    public static void main(String[] args) {
+        try {
+            // Step 1: Connect to MongoDB
+            MongoClient mongo = new MongoClient("localhost", 27017);
+            System.out.println("✅ Connected to MongoDB successfully!");
+
+            // Step 2: Create database and collection
+            DB db = mongo.getDB("LibraryDB");
+            DBCollection books = db.getCollection("Books");
+            System.out.println("✅ Database 'LibraryDB' and Collection 'Books' ready!");
+
+            // Step 3: Insert sample book records
+            Scanner sc = new Scanner(System.in);
+            System.out.print("Enter number of books to insert: ");
+            int n = sc.nextInt();
+
+            for (int i = 0; i < n; i++) {
+                BasicDBObject book = new BasicDBObject();
+                System.out.println("\nEnter details for Book " + (i + 1));
+                System.out.print("Book Name: ");
+                String name = sc.next();
+                System.out.print("Pages: ");
+                int pages = sc.nextInt();
+                book.put("Name", name);
+                book.put("Pages", pages);
+                books.insert(book);
+            }
+
+            System.out.println("\n✅ Books inserted successfully!");
+            System.out.println("\n📚 Current Book Collection:");
+            DBCursor cursor = books.find();
+            while (cursor.hasNext()) {
+                System.out.println(cursor.next());
+            }
+
+            // Step 4: MapReduce JavaScript functions
+            String map = "function() { " +
+                         "  var category = (this.Pages > 300) ? 'Big Book' : 'Small Book'; " +
+                         "  emit(category, 1); " +
+                         "}";
+
+            String reduce = "function(key, values) { " +
+                            "  return Array.sum(values); " +
+                            "}";
+
+            // Step 5: Perform MapReduce
+            MapReduceOutput output = books.mapReduce(map, reduce, "BookCategory", null);
+
+            // Step 6: Display MapReduce Results
+            System.out.println("\n📊 MapReduce Output (Book Categories):");
+            for (DBObject o : output.results()) {
+                System.out.println(o);
+            }
+
+            mongo.close();
+            System.out.println("\n✅ MapReduce completed successfully!");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+javac -cp .:mongo-java-driver-3.12.10.jar MongoDB/BookMapReduce.java
+java -cp .:mongo-java-driver-3.12.10.jar MongoDB.BookMapReduce
+using python
+python3 –version
+pip install pymongo
+import pymongo
+
+# Step 1: Connect to MongoDB
+client = pymongo.MongoClient("mongodb://127.0.0.1:27017/")
+print("✅ Connected to MongoDB successfully!")
+
+# Step 2: Create database and collection
+db = client["LibraryDB"]
+book_col = db["Books"]
+print("✅ Database 'LibraryDB' and Collection 'Books' ready!")
+
+# Step 3: Insert book data
+n = int(input("Enter number of books to insert: "))
+for i in range(n):
+    print(f"\nEnter details for Book {i+1}:")
+    name = input("Enter Book Name: ")
+    pages = int(input("Enter Number of Pages: "))
+    book_col.insert_one({"Name": name, "Pages": pages})
+
+print("\n✅ Books inserted successfully!")
+
+# Step 4: Map function
+map_func = """
+function() {
+  var category = (this.Pages > 300) ? 'Big Book' : 'Small Book';
+  emit(category, 1);
+}
+"""
+
+# Step 5: Reduce function
+reduce_func = """
+function(key, values) {
+  return Array.sum(values);
+}
+"""
+
+# Step 6: Execute MapReduce
+result = book_col.map_reduce(map_func, reduce_func, "BookCategory")
+
+# Step 7: Display MapReduce results
+print("\n📊 MapReduce Output (Book Categories):")
+for doc in result.find():
+    print(doc)
+
+print("\n✅ MapReduce completed successfully!")
+python3 book_mapreduce.py

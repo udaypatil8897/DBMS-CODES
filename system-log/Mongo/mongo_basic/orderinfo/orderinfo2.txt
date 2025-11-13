@@ -1,0 +1,28 @@
+i.	find the average price for each customers having status 'A' 
+ii.	Display the status of the customers whose amount/price lie between 100 and 1000 
+iii.	Display the customers information without “_id” .
+iv.	create a simple index on onderinfo collection and fire the queries. Also explain the impact of index before and after
+db.orderinfo.aggregate([
+{ $match: { status: "A" } },        // filter only status 'A'
+  {
+    $group: {
+      _id: "$cust_name",              // group by customer name
+      avg_price: { $avg: "$price" }   // calculate average price
+    }
+  }
+])
+
+db.orderinfo.find(
+  { price: { $gt: 100, $lt: 1000 } },
+  { status: 1, _id: 0 }
+);
+
+db.orderinfo.find({}, { _id: 0 });
+
+Create an index on the field
+db.orderinfo.createIndex({ price: 1 });
+Check existing indexes:
+db.orderinfo.getIndexes();
+Run a query before and after indexing:
+db.orderinfo.find({ price: { $gt: 500 } });
+db.orderinfo.find({ price: { $gt: 500 } }).explain("executionStats");

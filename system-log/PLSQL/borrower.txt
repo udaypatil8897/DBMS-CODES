@@ -1,0 +1,67 @@
+sqlplus / as sysdba
+
+CREATE USER myuser IDENTIFIED BY mypass;
+GRANT CONNECT, RESOURCE TO myuser;
+
+sqlplus myuser/mypass
+
+CREATE TABLE Borrower(
+  Roll_no NUMBER,
+  Name VARCHAR2(30),
+  DateOfIssue DATE,
+  NameOfBook VARCHAR2(50),
+  Status CHAR(1)
+);
+
+CREATE TABLE Fine(
+  Roll_no NUMBER,
+  DateOfReturn DATE,
+  Amt NUMBER(10,2)
+);
+
+INSERT INTO Borrower VALUES(101, 'Amit', TO_DATE('2025-10-10','YYYY-MM-DD'), 'DBMS', 'I');
+INSERT INTO Borrower VALUES(102, 'Shree', TO_DATE('2025-10-25','YYYY-MM-DD'), 'CN', 'I');
+COMMIT;
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+  v_rollno Borrower.Roll_no%TYPE;
+  v_book Borrower.NameOfBook%TYPE;
+  v_dateissue DATE;
+  v_days NUMBER;
+  v_fine NUMBER := 0;
+BEGIN
+  v_rollno := &Roll_No;
+  v_book := '&Book_Name';
+
+  SELECT DateOfIssue INTO v_dateissue
+  FROM Borrower
+  WHERE Roll_no = v_rollno AND NameOfBook = v_book;
+
+  v_days := TRUNC(SYSDATE - v_dateissue);
+
+  IF v_days BETWEEN 15 AND 30 THEN
+    v_fine := (v_days - 14) * 5;
+  ELSIF v_days > 30 THEN
+    v_fine := (v_days - 30) * 50 + (15 * 5);
+  ELSE
+    v_fine := 0;
+  END IF;
+
+  UPDATE Borrower
+  SET Status = 'R'
+  WHERE Roll_no = v_rollno AND NameOfBook = v_book;
+
+  IF v_fine > 0 THEN
+    INSERT INTO Fine VALUES (v_rollno, SYSDATE, v_fine);
+  END IF;
+
+  DBMS_OUTPUT.PUT_LINE('Book Returned Successfully!');
+  DBMS_OUTPUT.PUT_LINE('Total Days: ' || v_days);
+  DBMS_OUTPUT.PUT_LINE('Fine Amount: Rs.' || v_fine);
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    DBMS_OUTPUT.PUT_LINE('No such record found!');
+END;
+/

@@ -1,0 +1,28 @@
+Collection “books” which contains the documents given as below(Perform on Mongo Terminal) { name: “understanding JAVA” pages:400 } -using MapReduce, categerize books into small books and big books, based on number of pages display and categorize total number of books.
+	
+	use mydb
+db.books.insertMany([
+  { name: "Understanding JAVA", pages: 400 },
+  { name: "Learn C Programming", pages: 250 },
+  { name: "Python for All", pages: 350 },
+  { name: "HTML Basics", pages: 150 },
+  { name: "Advanced Data Structures", pages: 500 },
+  { name: "MongoDB Guide", pages: 280 }
+])
+
+var mapFunction = function() {
+  if (this.pages < 300) {
+    emit("Small Books", 1);
+  } else {
+    emit("Big Books", 1);
+  }
+};
+var reduceFunction = function(key, values) {
+  return Array.sum(values);
+};
+db.books.mapReduce(
+  mapFunction,
+  reduceFunction,
+  { out: "book_categories" }
+)
+db.book_categories.find().pretty()

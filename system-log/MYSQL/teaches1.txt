@@ -1,0 +1,60 @@
+teaches(T_ID, course_id, sec_id, semester, year) 
+student(S_ID, name, dept_name, tot_cred) 
+instructor(T_ID, name, dept_name, salary) 
+course(course_id, title, dept_name, credits) 
+i.	Find the names of the instructor in the university who have taught the courses semester wise. 
+ii.	ii. Create View on single table which retrieves student details. 
+iii.	iii. Rename the column of table student from dept_name to department_name 
+iv.	iv. Delete student name whose department is NULL
+i.	Find the names of all instructor whose salary is greater than 25000. 
+ii.	ii. Update Instructor dept_name from CSE to IT 
+iii.	iii. Create Simple Index on course table on the attribute dept_name and find out department wise courses. 
+iv.	iv. Create a View to retrieve data of instructor with details of course, section, semester and year he conducted lectures on.
+SELECT 
+    i.name AS Instructor_Name,
+    t.semester,
+    COUNT(DISTINCT t.course_id) AS Total_Courses_Taught
+FROM 
+    instructor i
+JOIN 
+    teaches t ON i.T_ID = t.T_ID
+GROUP BY 
+    i.name, t.semester
+ORDER BY 
+    t.semester, i.name;
+
+CREATE VIEW student_details AS
+SELECT 
+    S_ID,
+    name,
+    dept_name,
+    tot_cred
+FROM 
+    student;
+
+alter table student change column dept_name department_name varchar(50);
+delete from student where department_name is NULL;
+SELECT  name, dept_name, salary FROM instructor WHERE     salary > 25000;
+
+UPDATE instructor 
+SET dept_name = 'IT' 
+WHERE dept_name = 'Computer Science';
+
+CREATE INDEX idx_deptname ON course(dept_name);
+SHOW INDEX FROM course;
+
+CREATE VIEW instructor_course_details AS
+SELECT 
+    i.T_ID,
+    i.name AS Instructor_Name,
+    i.dept_name AS Department,
+    c.title AS Course_Title,
+    t.sec_id AS Section,
+    t.semester AS Semester,
+    t.year AS Year
+FROM 
+    instructor i
+JOIN 
+    teaches t ON i.T_ID = t.T_ID
+JOIN 
+    course c ON t.course_id = c.course_id;

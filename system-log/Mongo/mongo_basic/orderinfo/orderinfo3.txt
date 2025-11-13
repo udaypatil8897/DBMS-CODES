@@ -1,0 +1,40 @@
+i.	Add “Age” field to the orderinfo collection 
+ii.	Create the complex index on orderinfo collection and fire the queries and drop the duplicates. 
+iii.	Display the average price for each customer group by status 
+iv.	Change the customer‟s name whose status is “B”
+db.orderinfo.updateMany({},{$set:{Age:25}});
+
+Create a compound index
+db.orderinfo.createIndex({ status: 1, price: -1 });
+	Fire a query using this index
+db.orderinfo.find({ status: "A" }).sort({ price: -1 });
+	Check index usage:
+db.orderinfo.find({ status: "A" }).sort({ price: -1 }).explain("executionStats");
+	Drop duplicate documents (if any)
+db.orderinfo.aggregate([
+  { $group: {
+      _id: { cust_id: "$cust_id", cust_name: "$cust_name", status: "$status" },
+      dups: { $addToSet: "$_id" },
+      count: { $sum: 1 }
+  }},
+  { $match: { count: { $gt: 1 } } }
+]).forEach(function(doc) {
+  doc.dups.shift(); // keep one document
+  db.orderinfo.deleteMany({ _id: { $in: doc.dups } });
+});
+
+Display the average price for each customer grouped by status
+db.orderinfo.aggregate([
+  {
+    $group: {
+      _id: "$status",
+      avg_price: { $avg: "$price" }
+    }
+  }
+]);
+
+Change the customer’s name whose status is “B”
+db.orderinfo.updateMany(
+  { status: "B" },
+  { $set: { cust_name: "UpdatedName" } }
+);
